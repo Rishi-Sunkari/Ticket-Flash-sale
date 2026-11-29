@@ -1,3 +1,4 @@
+
 <section class="space-y-6">
   <header class="flex items-end justify-between gap-4">
     <div>
@@ -15,135 +16,274 @@
     </div>
   } @else {
     @if (overview(); as data) {
-    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      <div class="card p-5">
-        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Total bookings</p>
-        <p class="mt-2 text-2xl font-bold text-slate-900">{{ totalBookings() }}</p>
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="card p-5">
+          <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Total bookings</p>
+          <p class="mt-2 text-2xl font-bold text-slate-900">{{ totalBookings() }}</p>
+        </div>
+        <div class="card p-5">
+          <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Processing</p>
+          <p class="mt-2 text-2xl font-bold text-amber-600">{{ data.bookingsByStatus.PROCESSING }}</p>
+        </div>
+        <div class="card p-5">
+          <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Confirmed</p>
+          <p class="mt-2 text-2xl font-bold text-emerald-600">{{ data.bookingsByStatus.CONFIRMED }}</p>
+        </div>
+        <div class="card p-5">
+          <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Confirmed revenue</p>
+          <p class="mt-2 text-2xl font-bold text-slate-900">{{ data.revenueCents | money: 'INR' }}</p>
+        </div>
       </div>
-      <div class="card p-5">
-        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Processing</p>
-        <p class="mt-2 text-2xl font-bold text-amber-600">{{ data.bookingsByStatus.PROCESSING }}</p>
-      </div>
-      <div class="card p-5">
-        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Confirmed</p>
-        <p class="mt-2 text-2xl font-bold text-emerald-600">{{ data.bookingsByStatus.CONFIRMED }}</p>
-      </div>
-      <div class="card p-5">
-        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Confirmed revenue</p>
-        <p class="mt-2 text-2xl font-bold text-slate-900">{{ data.revenueCents | money: 'INR' }}</p>
-      </div>
-    </div>
 
-    <div class="grid gap-6 lg:grid-cols-2">
+      <div class="grid gap-6 lg:grid-cols-2">
+        <div class="card p-6">
+          <h2 class="text-base font-semibold text-slate-900">Ticket inventory</h2>
+
+          @if (data.inventory.length === 0) {
+            <p class="mt-3 text-sm text-slate-500">No events yet — create one on the right.</p>
+          } @else {
+            <table class="mt-4 w-full text-left text-sm">
+              <thead class="text-xs uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th class="pb-2 font-semibold">Event</th>
+                  <th class="pb-2 text-right font-semibold">Available</th>
+                  <th class="pb-2 text-right font-semibold">Reserved</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                @for (item of data.inventory; track item.eventId) {
+                  <tr>
+                    <td class="py-2">
+                      <p class="font-medium text-slate-900">{{ item.title }}</p>
+                      <p class="text-xs text-slate-500">{{ item.startsAt | date: 'd MMM y · h:mm a' }}</p>
+                    </td>
+                    <td class="py-2 text-right font-semibold" [class]="item.availableTickets === 0 ? 'text-rose-600' : 'text-emerald-600'">
+                      {{ item.availableTickets }}
+                    </td>
+                    <td class="py-2 text-right text-slate-600">{{ item.reservedTickets }} / {{ item.capacity }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        </div>
+
+        <div class="card p-6">
+          <h2 class="text-base font-semibold text-slate-900">Create event</h2>
+
+          <form class="mt-4 space-y-3" [formGroup]="createEventForm" (ngSubmit)="createEvent()" novalidate>
+            <div>
+              <label class="field-label" for="title">Title</label>
+              <input
+                id="title"
+                class="field-input"
+                formControlName="title"
+                [class.border-rose-400]="createEventForm.controls.title.touched && createEventForm.controls.title.invalid"
+                [class.bg-rose-50]="createEventForm.controls.title.touched && createEventForm.controls.title.invalid"
+                [class.border-emerald-400]="createEventForm.controls.title.touched && createEventForm.controls.title.valid"
+                [attr.aria-invalid]="createEventForm.controls.title.touched && createEventForm.controls.title.invalid ? 'true' : null"
+                [attr.aria-describedby]="createEventForm.controls.title.touched && createEventForm.controls.title.invalid ? 'title-error' : null"
+              />
+              @if (createEventForm.controls.title.touched && createEventForm.controls.title.invalid) {
+                <p id="title-error" class="field-error">
+                  @if (createEventForm.controls.title.hasError('required')) {
+                    Title is required.
+                  } @else if (createEventForm.controls.title.hasError('minlength')) {
+                    Title must be at least 3 characters.
+                  } @else if (createEventForm.controls.title.hasError('maxlength')) {
+                    Title cannot exceed 140 characters.
+                  }
+                </p>
+              }
+            </div>
+
+            <div>
+              <label class="field-label" for="venue">Venue</label>
+              <input
+                id="venue"
+                class="field-input"
+                formControlName="venue"
+                [class.border-rose-400]="createEventForm.controls.venue.touched && createEventForm.controls.venue.invalid"
+                [class.bg-rose-50]="createEventForm.controls.venue.touched && createEventForm.controls.venue.invalid"
+                [class.border-emerald-400]="createEventForm.controls.venue.touched && createEventForm.controls.venue.valid"
+                [attr.aria-invalid]="createEventForm.controls.venue.touched && createEventForm.controls.venue.invalid ? 'true' : null"
+                [attr.aria-describedby]="createEventForm.controls.venue.touched && createEventForm.controls.venue.invalid ? 'venue-error' : null"
+              />
+              @if (createEventForm.controls.venue.touched && createEventForm.controls.venue.invalid) {
+                <p id="venue-error" class="field-error">
+                  @if (createEventForm.controls.venue.hasError('required')) {
+                    Venue is required.
+                  } @else if (createEventForm.controls.venue.hasError('minlength')) {
+                    Venue must be at least 3 characters.
+                  } @else if (createEventForm.controls.venue.hasError('maxlength')) {
+                    Venue cannot exceed 200 characters.
+                  }
+                </p>
+              }
+            </div>
+
+            <div>
+              <label class="field-label" for="description">Description</label>
+              <textarea
+                id="description"
+                rows="3"
+                class="field-input"
+                formControlName="description"
+                [class.border-rose-400]="createEventForm.controls.description.touched && createEventForm.controls.description.invalid"
+                [class.bg-rose-50]="createEventForm.controls.description.touched && createEventForm.controls.description.invalid"
+                [class.border-emerald-400]="createEventForm.controls.description.touched && createEventForm.controls.description.valid"
+                [attr.aria-invalid]="createEventForm.controls.description.touched && createEventForm.controls.description.invalid ? 'true' : null"
+                [attr.aria-describedby]="createEventForm.controls.description.touched && createEventForm.controls.description.invalid ? 'description-error' : null"
+              ></textarea>
+              @if (createEventForm.controls.description.touched && createEventForm.controls.description.invalid) {
+                <p id="description-error" class="field-error">
+                  @if (createEventForm.controls.description.hasError('required')) {
+                    Description is required.
+                  } @else if (createEventForm.controls.description.hasError('minlength')) {
+                    Description must be at least 10 characters.
+                  } @else if (createEventForm.controls.description.hasError('maxlength')) {
+                    Description cannot exceed 5000 characters.
+                  }
+                </p>
+              }
+            </div>
+
+            <div>
+              <label class="field-label" for="startsAt">Starts at</label>
+              <input
+                id="startsAt"
+                type="datetime-local"
+                class="field-input"
+                formControlName="startsAt"
+                [class.border-rose-400]="createEventForm.controls.startsAt.touched && createEventForm.controls.startsAt.invalid"
+                [class.bg-rose-50]="createEventForm.controls.startsAt.touched && createEventForm.controls.startsAt.invalid"
+                [class.border-emerald-400]="createEventForm.controls.startsAt.touched && createEventForm.controls.startsAt.valid"
+                [attr.aria-invalid]="createEventForm.controls.startsAt.touched && createEventForm.controls.startsAt.invalid ? 'true' : null"
+                [attr.aria-describedby]="createEventForm.controls.startsAt.touched && createEventForm.controls.startsAt.invalid ? 'startsAt-error' : null"
+              />
+              @if (createEventForm.controls.startsAt.touched && createEventForm.controls.startsAt.invalid) {
+                <p id="startsAt-error" class="field-error">
+                  @if (createEventForm.controls.startsAt.hasError('required')) {
+                    Start date and time are required.
+                  } @else if (createEventForm.controls.startsAt.hasError('future')) {
+                    Event start date must be in the future.
+                  }
+                </p>
+              }
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="field-label" for="capacity">Capacity</label>
+                <input
+                  id="capacity"
+                  type="number"
+                  min="1"
+                  max="100000"
+                  step="1"
+                  class="field-input"
+                  formControlName="capacity"
+                  [class.border-rose-400]="createEventForm.controls.capacity.touched && createEventForm.controls.capacity.invalid"
+                  [class.bg-rose-50]="createEventForm.controls.capacity.touched && createEventForm.controls.capacity.invalid"
+                  [class.border-emerald-400]="createEventForm.controls.capacity.touched && createEventForm.controls.capacity.valid"
+                  [attr.aria-invalid]="createEventForm.controls.capacity.touched && createEventForm.controls.capacity.invalid ? 'true' : null"
+                  [attr.aria-describedby]="createEventForm.controls.capacity.touched && createEventForm.controls.capacity.invalid ? 'capacity-error' : null"
+                />
+                @if (createEventForm.controls.capacity.touched && createEventForm.controls.capacity.invalid) {
+                  <p id="capacity-error" class="field-error">
+                    @if (createEventForm.controls.capacity.hasError('required')) {
+                      Capacity is required.
+                    } @else if (createEventForm.controls.capacity.hasError('min')) {
+                      Capacity must be at least 1.
+                    } @else if (createEventForm.controls.capacity.hasError('max')) {
+                      Capacity cannot exceed 100,000.
+                    } @else if (createEventForm.controls.capacity.hasError('pattern')) {
+                      Capacity must be a whole number.
+                    }
+                  </p>
+                }
+              </div>
+
+              <div>
+                <label class="field-label" for="priceRupees">Ticket price (₹)</label>
+                <input
+                  id="priceRupees"
+                  type="number"
+                  min="0"
+                  max="1000000"
+                  step="0.01"
+                  class="field-input"
+                  formControlName="priceRupees"
+                  [class.border-rose-400]="createEventForm.controls.priceRupees.touched && createEventForm.controls.priceRupees.invalid"
+                  [class.bg-rose-50]="createEventForm.controls.priceRupees.touched && createEventForm.controls.priceRupees.invalid"
+                  [class.border-emerald-400]="createEventForm.controls.priceRupees.touched && createEventForm.controls.priceRupees.valid"
+                  [attr.aria-invalid]="createEventForm.controls.priceRupees.touched && createEventForm.controls.priceRupees.invalid ? 'true' : null"
+                  [attr.aria-describedby]="createEventForm.controls.priceRupees.touched && createEventForm.controls.priceRupees.invalid ? 'priceRupees-error' : null"
+                />
+                @if (createEventForm.controls.priceRupees.touched && createEventForm.controls.priceRupees.invalid) {
+                  <p id="priceRupees-error" class="field-error">
+                    @if (createEventForm.controls.priceRupees.hasError('required')) {
+                      Ticket price is required.
+                    } @else if (createEventForm.controls.priceRupees.hasError('min')) {
+                      Ticket price cannot be negative.
+                    } @else if (createEventForm.controls.priceRupees.hasError('max')) {
+                      Ticket price cannot exceed ₹10,00,000.
+                    }
+                  </p>
+                }
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              class="btn-primary w-full"
+              [disabled]="createEventForm.invalid || creating()"
+            >
+              {{ creating() ? 'Creating…' : 'Create event' }}
+            </button>
+          </form>
+        </div>
+      </div>
+
       <div class="card p-6">
-        <h2 class="text-base font-semibold text-slate-900">Ticket inventory</h2>
+        <h2 class="text-base font-semibold text-slate-900">Recent bookings</h2>
 
-        @if (data.inventory.length === 0) {
-          <p class="mt-3 text-sm text-slate-500">No events yet — create one on the right.</p>
+        @if (data.recentBookings.length === 0) {
+          <p class="mt-3 text-sm text-slate-500">No bookings yet.</p>
         } @else {
           <table class="mt-4 w-full text-left text-sm">
             <thead class="text-xs uppercase tracking-wide text-slate-500">
               <tr>
+                <th class="pb-2 font-semibold">Customer</th>
                 <th class="pb-2 font-semibold">Event</th>
-                <th class="pb-2 text-right font-semibold">Available</th>
-                <th class="pb-2 text-right font-semibold">Reserved</th>
+                <th class="pb-2 text-right font-semibold">Tickets</th>
+                <th class="pb-2 text-right font-semibold">Total</th>
+                <th class="pb-2 font-semibold">Status</th>
+                <th class="pb-2 font-semibold">Requested</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
-              @for (item of data.inventory; track item.eventId) {
+              @for (booking of data.recentBookings; track booking.id) {
                 <tr>
                   <td class="py-2">
-                    <p class="font-medium text-slate-900">{{ item.title }}</p>
-                    <p class="text-xs text-slate-500">{{ item.startsAt | date: 'd MMM y · h:mm a' }}</p>
+                    <p class="font-medium text-slate-900">{{ booking.customer.name }}</p>
+                    <p class="text-xs text-slate-500">{{ booking.customer.email }}</p>
                   </td>
-                  <td class="py-2 text-right font-semibold" [class]="item.availableTickets === 0 ? 'text-rose-600' : 'text-emerald-600'">
-                    {{ item.availableTickets }}
+                  <td class="py-2 text-slate-700">{{ booking.event?.title }}</td>
+                  <td class="py-2 text-right text-slate-700">{{ booking.quantity }}</td>
+                  <td class="py-2 text-right text-slate-700">
+                    {{ booking.totalPriceCents | money: booking.currency }}
                   </td>
-                  <td class="py-2 text-right text-slate-600">{{ item.reservedTickets }} / {{ item.capacity }}</td>
+                  <td class="py-2"><app-status-badge [status]="booking.status" /></td>
+                  <td class="py-2 text-xs text-slate-500">
+                    {{ booking.createdAt | date: 'd MMM, h:mm a' }}
+                  </td>
                 </tr>
               }
             </tbody>
           </table>
         }
       </div>
-
-      <div class="card p-6">
-        <h2 class="text-base font-semibold text-slate-900">Create event</h2>
-
-        <form class="mt-4 space-y-3" [formGroup]="createEventForm" (ngSubmit)="createEvent()" novalidate>
-          <div>
-            <label class="field-label" for="title">Title</label>
-            <input id="title" class="field-input" formControlName="title" />
-          </div>
-          <div>
-            <label class="field-label" for="venue">Venue</label>
-            <input id="venue" class="field-input" formControlName="venue" />
-          </div>
-          <div>
-            <label class="field-label" for="description">Description</label>
-            <textarea id="description" rows="3" class="field-input" formControlName="description"></textarea>
-          </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="field-label" for="startsAt">Starts at</label>
-              <input id="startsAt" type="datetime-local" class="field-input" formControlName="startsAt" />
-            </div>
-            <div>
-              <label class="field-label" for="capacity">Capacity</label>
-              <input id="capacity" type="number" min="1" class="field-input" formControlName="capacity" />
-            </div>
-          </div>
-          <div>
-            <label class="field-label" for="priceRupees">Ticket price (₹)</label>
-            <input id="priceRupees" type="number" min="0" step="0.01" class="field-input" formControlName="priceRupees" />
-          </div>
-
-          <button type="submit" class="btn-primary w-full" [disabled]="creating()">
-            {{ creating() ? 'Creating…' : 'Create event' }}
-          </button>
-        </form>
-      </div>
-    </div>
-
-    <div class="card p-6">
-      <h2 class="text-base font-semibold text-slate-900">Recent bookings</h2>
-
-      @if (data.recentBookings.length === 0) {
-        <p class="mt-3 text-sm text-slate-500">No bookings yet.</p>
-      } @else {
-        <table class="mt-4 w-full text-left text-sm">
-          <thead class="text-xs uppercase tracking-wide text-slate-500">
-            <tr>
-              <th class="pb-2 font-semibold">Customer</th>
-              <th class="pb-2 font-semibold">Event</th>
-              <th class="pb-2 text-right font-semibold">Tickets</th>
-              <th class="pb-2 text-right font-semibold">Total</th>
-              <th class="pb-2 font-semibold">Status</th>
-              <th class="pb-2 font-semibold">Requested</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-100">
-            @for (booking of data.recentBookings; track booking.id) {
-              <tr>
-                <td class="py-2">
-                  <p class="font-medium text-slate-900">{{ booking.customer.name }}</p>
-                  <p class="text-xs text-slate-500">{{ booking.customer.email }}</p>
-                </td>
-                <td class="py-2 text-slate-700">{{ booking.event?.title }}</td>
-                <td class="py-2 text-right text-slate-700">{{ booking.quantity }}</td>
-                <td class="py-2 text-right text-slate-700">
-                  {{ booking.totalPriceCents | money: booking.currency }}
-                </td>
-                <td class="py-2"><app-status-badge [status]="booking.status" /></td>
-                <td class="py-2 text-xs text-slate-500">
-                  {{ booking.createdAt | date: 'd MMM, h:mm a' }}
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      }
-    </div>
     }
   }
 </section>

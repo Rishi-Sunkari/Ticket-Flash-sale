@@ -1,8 +1,10 @@
+
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import {
   NonNullableFormBuilder,
   ReactiveFormsModule,
+  ValidatorFn,
   Validators,
 } from '@angular/forms';
 import { AdminOverview } from '../../../core/models/booking.model';
@@ -13,6 +15,18 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { EventService } from '../../events/services/event.service';
 import { AdminService } from '../services/admin.service';
+
+const futureDateValidator: ValidatorFn = (control) => {
+  if (!control.value) {
+    return null;
+  }
+
+  const timestamp = new Date(control.value).getTime();
+
+  return Number.isFinite(timestamp) && timestamp > Date.now()
+    ? null
+    : { future: true };
+};
 
 @Component({
   selector: 'app-admin-dashboard-page',
@@ -47,13 +61,48 @@ export class AdminDashboardPageComponent {
   });
 
   readonly createEventForm = this.formBuilder.group({
-    title: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(140)]],
-    description: ['', [Validators.required, Validators.minLength(10)]],
-    venue: ['', [Validators.required, Validators.minLength(3)]],
-    // `datetime-local` yields "YYYY-MM-DDTHH:mm".
-    startsAt: ['', [Validators.required]],
-    capacity: [500, [Validators.required, Validators.min(1), Validators.max(100_000)]],
-    priceRupees: [2500, [Validators.required, Validators.min(0)]],
+    title: [
+      '',
+      [
+        Validators.required,
+        Validators.minLength(3),
+        Validators.maxLength(140),
+      ],
+    ],
+    description: [
+      '',
+      [
+        Validators.required,
+        Validators.minLength(10),
+        Validators.maxLength(5000),
+      ],
+    ],
+    venue: [
+      '',
+      [
+        Validators.required,
+        Validators.minLength(3),
+        Validators.maxLength(200),
+      ],
+    ],
+    startsAt: ['', [Validators.required, futureDateValidator]],
+    capacity: [
+      500,
+      [
+        Validators.required,
+        Validators.min(1),
+        Validators.max(100_000),
+        Validators.pattern(/^[0-9]+$/),
+      ],
+    ],
+    priceRupees: [
+      2500,
+      [
+        Validators.required,
+        Validators.min(0),
+        Validators.max(1_000_000),
+      ],
+    ],
   });
 
   constructor() {
@@ -92,7 +141,6 @@ export class AdminDashboardPageComponent {
         venue: values.venue.trim(),
         startsAt: new Date(values.startsAt).toISOString(),
         capacity: Number(values.capacity),
-        // The form is in rupees for humans; the API wants integer minor units.
         priceCents: Math.round(Number(values.priceRupees) * 100),
         currency: 'INR',
       })
